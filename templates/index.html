@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meta Data Analyzer — Service Profiler & SQL Query Tool</title>
+    <meta name="description" content="Upload metadata sheets, analyze service data with null/duplicate detection, and run SQL queries.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- App Styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <!-- Background Effects -->
+    <div class="bg-effects">
+        <div class="bg-orb bg-orb-1"></div>
+        <div class="bg-orb bg-orb-2"></div>
+        <div class="bg-orb bg-orb-3"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i data-lucide="database" class="logo-lucide"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Meta Data Analyzer</h1>
+                    <span class="logo-subtitle">Service Profiler & SQL Query</span>
+                </div>
+            </div>
+            <div class="header-actions" id="headerActions" style="display:none;">
+                <div class="file-badge" id="fileBadge">
+                    <i data-lucide="file-spreadsheet"></i>
+                    <span id="fileName">—</span>
+                </div>
+                <button class="btn btn-outline" id="btnNewUpload" onclick="resetApp()">
+                    <i data-lucide="upload"></i>
+                    New Upload
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        
+        <!-- ═══════════ UPLOAD SECTION ═══════════ -->
+        <section class="section upload-section" id="uploadSection">
+            <div class="upload-container">
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon-wrapper">
+                        <i data-lucide="cloud-upload" class="upload-icon"></i>
+                    </div>
+                    <h2 class="upload-title">Upload Your Metadata Sheet</h2>
+                    <p class="upload-desc">Drag & drop your Excel or CSV file here, or click to browse</p>
+                    <div class="upload-formats">
+                        <span class="format-badge">.xlsx</span>
+                        <span class="format-badge">.xls</span>
+                        <span class="format-badge">.csv</span>
+                    </div>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+                    <button class="btn btn-primary upload-btn" id="btnBrowse">
+                        <i data-lucide="folder-open"></i>
+                        Browse Files
+                    </button>
+                </div>
+                <div class="upload-progress" id="uploadProgress" style="display:none;">
+                    <div class="spinner"></div>
+                    <p class="progress-text">Analyzing your data...</p>
+                </div>
+            </div>
+
+            <div class="divider-text">— OR —</div>
+
+            <div class="url-scraper-container">
+                <div class="url-scraper-box">
+                    <h3><i data-lucide="globe"></i> Scrape Metadata from URL</h3>
+                    <div class="url-input-row">
+                        <input type="text" class="url-input" id="urlInput" placeholder="https://example.com" />
+                        <button class="btn btn-primary" id="btnScrapeUrl" onclick="scrapeUrl()">
+                            <i data-lucide="search"></i> Scrape
+                        </button>
+                    </div>
+                </div>
+                <div id="urlResults"></div>
+            </div>
+        </section>
+
+        <!-- ═══════════ DASHBOARD SECTION ═══════════ -->
+        <section class="section dashboard-section" id="dashboardSection" style="display:none;">
+            <!-- Summary Bar -->
+            <div class="summary-bar" id="summaryBar">
+                <div class="summary-stat">
+                    <i data-lucide="layers"></i>
+                    <div>
+                        <span class="summary-value" id="totalServices">0</span>
+                        <span class="summary-label">Services</span>
+                    </div>
+                </div>
+                <div class="summary-stat">
+                    <i data-lucide="rows-3"></i>
+                    <div>
+                        <span class="summary-value" id="totalRows">0</span>
+                        <span class="summary-label">Total Rows</span>
+                    </div>
+                </div>
+                <div class="summary-stat">
+                    <i data-lucide="alert-triangle"></i>
+                    <div>
+                        <span class="summary-value" id="totalNulls">0</span>
+                        <span class="summary-label">Total Nulls</span>
+                    </div>
+                </div>
+                <div class="summary-stat">
+                    <i data-lucide="copy"></i>
+                    <div>
+                        <span class="summary-value" id="totalDuplicates">0</span>
+                        <span class="summary-label">Total Duplicates</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services Grid -->
+            <div class="section-header">
+                <h2><i data-lucide="layout-grid"></i> Services Found</h2>
+            </div>
+            <div class="services-grid" id="servicesGrid">
+                <!-- Service cards inserted by JS -->
+            </div>
+        </section>
+
+        <!-- ═══════════ SERVICE DETAIL SECTION ═══════════ -->
+        <section class="section detail-section" id="detailSection" style="display:none;">
+            <!-- Back button -->
+            <button class="btn btn-ghost back-btn" id="btnBack" onclick="showDashboard()">
+                <i data-lucide="arrow-left"></i>
+                Back to Services
+            </button>
+
+            <!-- Service Header -->
+            <div class="detail-header" id="detailHeader">
+                <div class="detail-title-row">
+                    <h2 id="detailServiceName">Service Name</h2>
+                    <span class="table-name-badge" id="detailTableName">table_name</span>
+                </div>
+                <div class="detail-stats" id="detailStats">
+                    <!-- Stats cards inserted by JS -->
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs" id="detailTabs">
+                <button class="tab active" data-tab="columns" onclick="switchTab('columns')">
+                    <i data-lucide="columns-3"></i> Column Stats
+                </button>
+                <button class="tab" data-tab="preview" onclick="switchTab('preview')">
+                    <i data-lucide="table"></i> Data Preview
+                </button>
+                <button class="tab" data-tab="query" onclick="switchTab('query')">
+                    <i data-lucide="terminal-square"></i> SQL Query
+                </button>
+            </div>
+
+            <!-- Tab: Column Stats -->
+            <div class="tab-content active" id="tabColumns">
+                <div class="table-wrapper">
+                    <table class="data-table" id="columnStatsTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Column Name</th>
+                                <th>Type</th>
+                                <th>Total</th>
+                                <th>Nulls</th>
+                                <th>Null %</th>
+                                <th>Duplicates</th>
+                                <th>Unique</th>
+                            </tr>
+                        </thead>
+                        <tbody id="columnStatsBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab: Data Preview -->
+            <div class="tab-content" id="tabPreview">
+                <div class="preview-info" id="previewInfo"></div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="previewTable">
+                        <thead id="previewHead"></thead>
+                        <tbody id="previewBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab: SQL Query -->
+            <div class="tab-content" id="tabQuery">
+                <div class="query-editor">
+                    <div class="query-header">
+                        <h3><i data-lucide="code-2"></i> SQL Query Editor</h3>
+                        <div class="query-actions">
+                            <button class="btn btn-primary btn-run" id="btnRunQuery" onclick="runQuery()">
+                                <i data-lucide="play"></i>
+                                Run Query
+                            </button>
+                        </div>
+                    </div>
+                    <div class="query-help" id="queryHelp">
+                        <!-- Table reference inserted by JS -->
+                    </div>
+                    <textarea 
+                        class="query-input" 
+                        id="queryInput" 
+                        placeholder="SELECT * FROM table_name LIMIT 10"
+                        spellcheck="false"
+                    ></textarea>
+                </div>
+                <!-- Query Results -->
+                <div class="query-results" id="queryResults" style="display:none;">
+                    <div class="query-results-header">
+                        <h3><i data-lucide="table-2"></i> Results</h3>
+                        <span class="result-count" id="resultCount">0 rows</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table" id="queryResultsTable">
+                            <thead id="queryResultsHead"></thead>
+                            <tbody id="queryResultsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- Query Error -->
+                <div class="query-error" id="queryError" style="display:none;">
+                    <i data-lucide="alert-circle"></i>
+                    <span id="queryErrorText"></span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay" style="display:none;">
+        <div class="loading-content">
+            <div class="spinner large"></div>
+            <p id="loadingText">Processing...</p>
+        </div>
+    </div>
+
+    <!-- App Script -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
