@@ -1,6 +1,7 @@
 flask
-gunicorn
 pandas
-openpyxl
+numpy
 requests
 beautifulsoup4
+openpyxl
+gunicorn
