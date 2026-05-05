@@ -1,8 +1,6 @@
 flask
+gunicorn
 pandas
 openpyxl
 requests
 beautifulsoup4
-fastapi
-uvicorn
-
